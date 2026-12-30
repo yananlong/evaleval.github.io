@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "ECI holds at the frontier, but one capability does not explain the data"
+title: "Where benchmark errors cluster in Epoch’s Capabilities Index"
 date: 2026-12-14
 published: false
 wide: true
@@ -11,7 +11,7 @@ tags:
   - "Benchmarks"
   - "AI Evaluation"
   - "Measurement"
-description: "An audit of Epoch AI's Capabilities Index: where calibration and frontier stability hold, the four problems that limit one-number comparisons, and what an open composite index should fix."
+description: "We reproduce Epoch’s December ECI scores and ask why models that beat expectations on one benchmark often do so on related tests."
 ---
 
 <div class="eci-style tex2jax_ignore mathjax_ignore">
@@ -225,77 +225,91 @@ description: "An audit of Epoch AI's Capabilities Index: where calibration and f
 </style>
 </div>
 
-<p class="bluf"><strong>Summary.</strong> Epoch AI's Capabilities Index (ECI) covers 89.8% of held-out scores with its 90% intervals. Dropping any one benchmark preserves the top ten, though their exact order is uncertain. Weaker models move with the prior, and score ceilings shift frontier comparisons. Modelling how scores reach zero or one improves predictions. The model still underestimates how often the same AI systems beat expectations on related tests.</p>
+<p class="bluf"><strong>Updated December 30, 2026.</strong> In Epoch AI’s December 29 Capabilities Index (ECI), models that beat predictions on one benchmark often beat them on related tests. Our earlier findings about exact zeros and ones and the shape of response curves apply only to the older model.</p>
 
-<div class="eci-kpi tex2jax_ignore mathjax_ignore" aria-label="Audit scorecard">
-<a class="eci-kcard" data-st="ok" href="#what-eci-gets-right">
-<span class="eci-ktag">Calibration · Pass</span>
-<span class="eci-kval">89.8%</span>
-<span class="eci-ksub">Held-out 90% coverage across 2,704 cells (Epoch: 89.6%).</span>
+## What changed in December
+
+On [December 21](https://epoch.ai/data/eci-documentation/changelog), Epoch switched from clipping extreme scores to censoring. A score below 5% now tells the model only that it fell below 5%. The same applies above 95%. Scores exactly at either threshold retain their values. Eligibility now requires four scores in the inclusive 5% to 95% range.
+
+We ran [Epoch’s code](https://github.com/epoch-research/eci-public/tree/9c990f042d99a635ee03240a211a45fd294744d0) on its [published scores](https://epoch.ai/eci?tab=leaderboard) (3,369 observations, 292 models, 60 benchmarks). Holding the observed model and benchmark combinations fixed, we simulated 2,000 datasets from the fitted model.
+
+<div class="eci-kpi tex2jax_ignore mathjax_ignore" aria-label="December 29 data, preliminary predictive checks">
+<a class="eci-kcard" data-st="ok" href="#what-changed-in-december">
+<span class="eci-ktag">December replication</span>
+<span class="eci-kval">0.038 points</span>
+<span class="eci-ksub">Mean absolute difference from published ECI across 292 models.</span>
 </a>
-<a class="eci-kcard" data-st="bad" href="#residual-checks">
-<span class="eci-ktag">Problem 1 · Model fit</span>
-<span class="eci-kval">0 / 187</span>
-<span class="eci-ksub">Model-true replicates matching real data (~30 SD on error clusters).</span>
+<a class="eci-kcard" data-st="bad" href="#which-errors-still-cluster">
+<span class="eci-ktag">Error dependence</span>
+<span class="eci-kval">3.19 vs 1.11</span>
+<span class="eci-ksub">Observed discrepancy versus the simulation median.</span>
 </a>
-<a class="eci-kcard" data-st="warn" href="#prior-shift">
-<span class="eci-ktag">Problem 2 · Priors &lt; 100</span>
-<span class="eci-kval">+28.9 points</span>
-<span class="eci-ksub">Peak lift below ECI 100 (59 to 61 of 254 exceed 0.25 widths); frontier within 1.68.</span>
+<a class="eci-kcard" href="#which-errors-still-cluster">
+<span class="eci-ktag">Below 5%</span>
+<span class="eci-kval">227 scores</span>
+<span class="eci-ksub">Simulated median 239. Middle 95% span 218 to 259.</span>
 </a>
-<a class="eci-kcard" data-st="warn" href="#frontier-tiers">
-<span class="eci-ktag">Problem 3 · Frontier tiers</span>
-<span class="eci-kval">3.29 points</span>
-<span class="eci-ksub">Ranks 2 to 9 sit inside 3.29 points; exact top-10 order holds in 0.75%.</span>
+<a class="eci-kcard" href="#which-errors-still-cluster">
+<span class="eci-ktag">Above 95%</span>
+<span class="eci-kval">209 scores</span>
+<span class="eci-ksub">Simulated median 226. Middle 95% span 206 to 245.</span>
 </a>
 </div>
 
-## A projection that asks too much of one number
+## Which errors still cluster?
 
-In November 2026, OpenAI published [base-model log-perplexities](https://openai.com/index/perplexity-and-intelligence/) ending at an unreleased 0.732 checkpoint, and an X reply projected that model near ECI 178 from OpenAI's reasoning flagships. On our 2026-11-13 snapshot (2,879 scores, 256 models, 57 tests), those seven flagships project **179.1** (*r* = -0.962; GPT-6.2 Astra absent),[^snapshot] with 5th to 95th intervals of 175.1 to 183.8 across posterior draws and 177.2 to 183.9 across 82 subsets.
+Across 533 benchmark pairs sharing at least 15 models, we measured how strongly their prediction errors correlated. We averaged squared Fisher-transformed correlations weighted by each pair’s overlap minus three. **No simulation matched the observed dependence.** For example, errors on FrontierMath tiers 1 to 3 and tier 4 correlated at 0.71 across 93 models. Shared tasks or evaluation protocols could also explain this pattern. It cannot tell us how many abilities to model.
 
-Outside those flagships, the linear extrapolation strains. GPT-4.5 trails the line by 18 points, and picking one model per base lifts scatter from 2.26 to 9.49 or 10.10 points while pushing the projection to 192.6 or 195.6. Benchmarks also top out near the frontier, since CL-bench, ECI's hardest test, has its midpoint at 180.3; by ECI 177 only 19 of 57 tests sit below 90%, falling to 7 at 190. METR likewise [finds](https://metr.org/blog/2026-11-24-interpreting-a-recent-acceleration-in-pretraining-loss/) that OpenAI's codebase perplexity accelerated in 2026 without a matching jump in ECI.
+**Extreme scores.** In 283 of 2,000 simulations, the combined discrepancy in the two counts was at least as large as observed. Censoring groups exact zeros with other low scores and exact ones with other high scores. This check cannot assess exact endpoint frequencies.
 
-Use **Figure 1** to test model subsets and remaining headroom as we examine **where ECI holds and where a single score breaks down.**
+**Curve shape.** We grouped predictions into quarters within each benchmark and compared average errors. The observed discrepancy was 3.85 versus a simulated median of 5.27. In 1,985 simulations it was larger than observed. Fitting the observed scores can shrink their errors. These preliminary simulations reuse the fit. We need to refit each simulated dataset before drawing conclusions about shape or the strength of dependence.
+
+## The original November audit
+
+Figures 1 to 5 and 7 use November 13 data. Figure 6 covers December 16. Both datasets predate the censoring change.
+
+How much can we infer from a single score? OpenAI’s [base-model log-perplexities](https://openai.com/index/perplexity-and-intelligence/) end at an unreleased 0.732 checkpoint. Extrapolating from seven reasoning flagships on November 13 (2,879 scores, 256 models, 57 tests) gives **ECI 179.1** (*r* = -0.962, GPT-6.2 Astra absent).[^snapshot]
+
+GPT-4.5 trails that line by 18 points. Picking one model per base pushes the projection to 192.6 or 195.6. At ECI 177, predicted scores on only 19 of 57 tests remain below 90%. At 190, just seven do (**Figure 1**).
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="perplexity-line">
 <div class="eci-fig-head">
 <div class="chart-title">Perplexity projection and remaining benchmark headroom</div>
-<span class="eci-fig-kicker">Interactive · Fig 1</span>
+<span class="eci-fig-kicker">Fig 1 · Nov 13</span>
 </div>
 <div class="chart-subtitle">Toggle model sets and log-perplexity to inspect projected ECI and unsaturated tests</div>
 <div id="fig1-root"></div>
-<figcaption class="figure-caption"><strong>Figure 1.</strong> Log-perplexity against refitted ECI. At 0.732, 5th to 95th intervals span 175.1 to 183.8 (posterior) and 177.2 to 183.9 (82 subsets). Sources: Epoch AI (2026-11-13), OpenAI.</figcaption>
+<figcaption class="figure-caption"><strong>Figure 1.</strong> At 0.732, 5th to 95th intervals span 175.1 to 183.8 (posterior) and 177.2 to 183.9 (82 subsets). Sources: Epoch AI (2026-11-13), OpenAI.</figcaption>
 </figure>
 
-## What ECI gets right
+### What held up in November
 
-ECI fits a one-dimensional Bayesian Beta item-response model over 256 models and 57 tests, anchored at Claude 3.5 Sonnet = 130 and GPT-5 = 150.[^mcmc] Four strengths pass our pre-registered checks (unreviewed externally).
+Epoch’s [November evaluation](https://epoch.ai/publications/eci-bayesian-methodology) reported predictive coverage and checks of pooled variance and interquartile range. We tested how well its one-dimensional model reproduced patterns within and across benchmarks.[^mcmc]
 
-Calibration holds inside the assumed model. In the 187 of 199 **model-true replicates** that converged, 90% intervals cover true ECI in 88.2% of runs overall and 90.3% at the frontier (target 85% to 95%). Five-fold cross-validation over 217 models covers **89.8% of 2,704 held-out scores** (Epoch reports 89.6%; leave-one-out gives 89.5%), with zero of 44 tested benchmarks failing. All eight hyperpriors and noise priors move zero of 254 non-anchor models past 0.25 widths (Spearman at least 0.9999), and power-scaling peaks at 0.018 against a 0.05 bar.[^p3]
+In the 187 of 199 simulated refits that converged, 90% intervals covered true ECI 88.2% of the time overall and 90.3% at the frontier. Five-fold cross-validation covered **89.8% of 2,704 held-out scores** (Epoch reported 89.6% using leave-one-out). Varying eight noise and hyperprior settings moved no model by a quarter of an interval width.[^p3]
 
-First place beats second in 99.8% of posterior draws (+3.64 points). Changing priors moves frontier scores by at most 1.68 points. Every single-test exclusion preserves the top ten.
+Dropping any single benchmark preserved the top ten. Changing priors moved frontier scores by at most 1.68 points.
 
-## Problem 1: One capability does not fit the data
+### What pooled coverage missed
 
-An interval can cover the right fraction of scores while missing the same models on several tests. We simulated data from the fitted model, refitted it and checked the errors. **None of 187 converged refits** matched the observed correlation between benchmark errors (roughly 30 standard deviations above the simulated mean), departures from the fitted curves (9.5) or lab offsets (5.5). Each adjusted tail probability was **0.0053** (**Figure 2**).[^ppc][^power]
+**None of 187 converged November refits** matched the observed correlation between benchmark errors, departures from the fitted curves or lab offsets. These were roughly 30, 9.5 and 5.5 standard deviations above their simulated means. Each adjusted tail probability was **0.0053** (**Figure 2**).[^ppc][^power]
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="residual-checks">
 <div class="eci-fig-head">
 <div class="chart-title">Residual checks against model-true replicates across four models</div>
-<span class="eci-fig-kicker">Model switcher · Fig 2</span>
+<span class="eci-fig-kicker">Fig 2 · Nov 13</span>
 </div>
-<div class="chart-subtitle">Switch between Epoch's baseline and three structural extensions</div>
+<div class="chart-subtitle">Compare the November baseline with three extensions</div>
 <div id="fig2-root"></div>
-<figcaption class="figure-caption"><strong>Figure 2.</strong> Standard deviations from each model's replicate mean (grey). Developer offsets (115 of 120), family offsets (107 of 180) and boundary mass (105 of 200) clear lab or boundary checks, yet correlation and shape fail.</figcaption>
+<figcaption class="figure-caption"><strong>Figure 2.</strong> Standard deviations from each model's replicate mean (grey). Developer offsets (115 of 120), family offsets (107 of 180) and boundary mass (105 of 200) showed residual dependence and curve discrepancies in November.</figcaption>
 </figure>
 
-Dropping all 16 flagged tests removes 1,398 of 2,879 scores. Shape and correlation still exceed all 180 refits. **Figure 3** shows where errors cluster. In Tab 1, 26% of 445 benchmark pairs exceed *q* = 3.84, led by FrontierMath (*q* = 80.6). In Tab 2, Anthropic trails on GPQA diamond and OpenAI leads on FrontierMath Tiers 1 to 3. Replacing 149 GPQA scores with Every Eval Ever reports crosswalk-classified as independent clears the lab check, suggesting a role for evaluation protocols. Tab 3 shows where observed scores depart from the fitted curves.
+Dropping all 16 flagged tests removes 1,398 of 2,879 scores. Shape and correlation still exceed all 180 refits. **Figure 3** shows where errors cluster. FrontierMath led 445 pairs in error dependence. Anthropic trailed on GPQA diamond and OpenAI led on FrontierMath Tiers 1 to 3. Replacing 149 GPQA scores with Every Eval Ever reports crosswalk-classified as independent clears the lab check, suggesting a role for evaluation protocols. Tab 3 shows where observed scores depart from the fitted curves.
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="misfit-workbench">
 <div class="eci-fig-head">
-<div class="chart-title">Structural misfit: clusters, lab offsets and skewed curves</div>
-<span class="eci-fig-kicker">3-tab inspector · Fig 3</span>
+<div class="chart-title">Where November predictions missed</div>
+<span class="eci-fig-kicker">Fig 3 · Nov 13</span>
 </div>
 <div class="chart-subtitle">Inspect correlated pairs, developer residuals and observed against fitted curves</div>
 <div id="fig3-root"></div>
@@ -304,77 +318,79 @@ Dropping all 16 flagged tests removes 1,398 of 2,879 scores. Shape and correlati
 
 Of the three extensions in Figure 2, only **developer offsets** met our convergence, prediction and calibration criteria. They improved the held-out log predictive score by 167.1 (SE 20.1), but shifted 109 of 254 estimates by over a quarter of an interval width. All three extensions still missed the curve shapes and correlations. The boundary model had 105 converged refits and 95 capped by the time limit.[^ext]
 
-## Problem 2: Weak models move with the prior and benchmark subset
+### Prior sensitivity below ECI 100
 
 Replacing Epoch's flat prior with a normal or hierarchical normal prior moves 59 and 61 of 254 models by over a quarter of an interval width. The **42 models below ECI 100** gain 14.0 and 17.2 points on average. Cerebras-GPT-13B gains 23.4 and 28.9 points (**Figure 4**). When we randomly drop 20% of benchmarks, shifts for these models range from -14.8 to +15.4 points on average.[^sbc]
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="prior-shift">
 <div class="eci-fig-head">
 <div class="chart-title">Bell-curve priors lift weak models while the frontier holds</div>
-<span class="eci-fig-kicker">254-model explorer · Fig 4</span>
+<span class="eci-fig-kicker">Fig 4 · Nov 13</span>
 </div>
 <div class="chart-subtitle">Toggle priors, switch units or search all 254 non-anchor models</div>
 <div id="fig4-root"></div>
 <figcaption class="figure-caption"><strong>Figure 4.</strong> Posterior shift from Epoch's flat prior against baseline ECI (shaded: 42 models below 100; right: 20 frontier models).</figcaption>
 </figure>
 
-## Problem 3: Ranks 2 to 9 act like tiers, and anchor bridges stretch the ruler
+### How certain was the November ranking?
 
-In November, first place leads cleanly (99.8% ahead of second), **yet ranks 2 to 9 pack inside 3.29 points**, with adjacent win odds between 51% and 76%. Exact top-10 ordering appears in **0.75%** of draws, although 64.7% share the same ten models (**Figure 5**). Correlated errors also leave pairwise odds unverified; in View 2, GPT-6 Astra beating Claude Opus 5.5 jumps from 71.3% under Epoch's baseline to 89.3% with developer offsets (+18.0 percentage points).
+In November, first place leads cleanly (99.8% ahead of second), **yet ranks 2 to 9 pack inside 3.29 points**, with adjacent win odds between 51% and 76%. Exact top-10 ordering appears in **0.75%** of draws, although 64.7% share the same ten models (**Figure 5**). Correlated errors also leave pairwise odds unverified. In View 2, GPT-6 Astra beating Claude Opus 5.5 jumps from 71.3% under Epoch's baseline to 89.3% with developer offsets (+18.0 percentage points).
 
 Dropping **OTIS Mock AIME**, which helps link models across the scale, moves every frontier model by over a quarter of an interval width. The gap from first to twentieth grows by 2.51 points and the lower end falls 18.36 points.[^exploratory] Dropping a random 20% of tests changes top-ten membership in four of 20 runs.
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="frontier-tiers">
 <div class="eci-fig-head">
 <div class="chart-title">First leads cleanly, ranks 2 to 9 form a tier, and odds shift with developer offsets</div>
-<span class="eci-fig-kicker">Tiers & duel matrix · Fig 5</span>
+<span class="eci-fig-kicker">Fig 5 · Nov 13</span>
 </div>
 <div class="chart-subtitle">Top-12 interval overlap (View 1) and baseline against developer-offset win odds (View 2)</div>
 <div id="fig5-root"></div>
 <figcaption class="figure-caption"><strong>Figure 5.</strong> Top-12 means and 90% intervals (View 1) and 10x10 win odds (View 2; GPT-6 Astra beating Claude Opus 5.5 moves from 71.3% to 89.3% with developer offsets).</figcaption>
 </figure>
 
-## Problem 4: Hard-coded score ceilings and uneven quality screening
+## How ceilings affected the December 16 ranking
 
 On **2026-12-16**, we refetched Epoch's live release (3,123 cells, 271 models, 58 tests), its [Benchmark Reviews](https://epoch.ai/benchmarks/reviews) and [Álvarez and Barry's naive-ECI note](https://epoch.ai/data-insights/naive-eci-frontier), where restoring 19 excluded tests and removing ceilings drops Claude Fable 5.2 from 172.43 to 167.90 (4.53 points, three-quarters from six ceilings).
 
-Our six-fit ablation confirms those six ceilings drive most of that gap. Stripping them pulls 19 of 20 frontier models past 0.25 widths, drops Claude Fable 5.2 by 3.28 points (72.4% of Epoch's gap) and makes GPT-3.5 Turbo (Jan 2024) ineligible under the four-midrange-score rule, while widening Beta clipping to 0.01 swaps two top-10 pairs (adjacent odds shift up to 19.5 percentage points). Auditing `epoch-research/eci-public` (`main` at `e04929ab`) reveals uneven ceiling provenance, **98 of 3,123** boundary-clipped cells (Claude Fable 5.2 at 0.9509 raw; GPQA up to 0.9978 rescaled) and a 20% defect cliff across **33 published reviews** leaving four `Not enough info` tests (including CritPt v2) in ECI (**Figure 6**).
+Removing those ceilings in our refit lowered Claude Fable 5.2 by 3.28 points and moved 19 of 20 frontier models by over a quarter of an interval width. The old code (`e04929ab`) clipped **98 of 3,123** cells, including Claude Fable 5.2 at 0.9509 raw and GPQA at 0.9978 rescaled. Of **33 published reviews**, four rated `Not enough info` covered included tests such as CritPt v2 (**Figure 6**).
+
+On the same December 16 archive, we crossed both eligibility rules with both likelihoods. Wider eligibility added 12 models. **The same ten led all four fits.** We used the public loader, which reconstructed one more score than the published table.
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="ceilings-and-reviews">
 <div class="eci-fig-head">
-<div class="chart-title">Score ceilings, boundary clipping and uneven benchmark reviews</div>
-<span class="eci-fig-kicker">3-tab explorer · Fig 6</span>
+<div class="chart-title">Score ceilings and clipping before the update</div>
+<span class="eci-fig-kicker">Fig 6 · Dec 16</span>
 </div>
 <div class="chart-subtitle">Explore Dec 16 ceiling and clipping ablations, the six capped tests and all 33 reviews</div>
 <div id="fig6-root"></div>
 <figcaption class="figure-caption"><strong>Figure 6.</strong> Dec 16 ablations across top-12 models (Tab 1), six sub-1.0 benchmarks and 98 clipped cells (Tab 2), and all 33 reviews showing the 20% defect cliff (Tab 3).</figcaption>
 </figure>
 
-## What can we fix?
+## Which changes helped on the November data?
 
-**Predicting zeros and ones.** We added domain and developer effects to the baseline and compared endpoint treatments on November's 2,704 held-out scores. Fitting a Beta density to clipped scores predicted **27 zeros and 14 ones**. Adjusting endpoint probabilities by benchmark, with partial pooling, predicted **51 zeros and 20 ones**. We observed **59 and 22**.
+**Predicting zeros and ones under the old scoring rule.** We added domain and developer effects to the baseline and compared endpoint treatments on November's 2,704 held-out scores. Fitting a Beta density to clipped scores predicted **27 zeros and 14 ones**. Adjusting endpoint probabilities by benchmark, with partial pooling, predicted **51 zeros and 20 ones**. We observed **59 and 22**.
 
-The adjustment improved the log predictive score in every fold (+48.9 overall, SE 11.6). The endpoints gained 65.6 log units while the interior lost 16.7. Of the 59 zeros, 32 came from scores below chance. The choice of ceiling remains open.[^repair]
+The adjustment improved the log predictive score in every fold (+48.9 overall, SE 11.6). The endpoints gained 65.6 log units while the interior lost 16.7. Of the 59 zeros, 32 came from scores below chance. This comparison cannot establish a gain over December’s censored model.[^repair]
 
 **Can a benchmark help draw its own curve?** Giving each benchmark a flexible, increasing response curve improved the log score again (+80.6, SE 9.7). One fold narrowly missed our convergence threshold. More fundamentally, the scores used to estimate ability can also influence the curve we draw against it.
 
 For each of six benchmarks, we estimated ability without scores from that benchmark or its related versions. We then fitted its curve on one group of models and tested it on others. Across 277 scores, flexible curves gained 8.3 log units (SE 2.0). ARC-AGI alone accounted for 6.2. In two matched ARC-AGI simulations, the same procedure gained **4.3 with no extra bend and 4.4 with one**. This pilot cannot tell us whether the apparent bend is real.[^curve]
 
-**Correlated errors remain.** After adjusting endpoints, curve and correlation discrepancies still exceeded all 169 converged refits. Even with flexible curves, models that beat predictions on HellaSwag often beat them on TriviaQA too. A shared factor for those tests failed our convergence and simulation checks (**Figure 7**).
+**Related benchmarks.** In the November experiment with adjusted endpoints, curve and correlation discrepancies still exceeded all 169 converged refits. Even with flexible curves, models that beat predictions on HellaSwag often beat them on TriviaQA too. A shared factor for those tests failed our convergence and simulation checks (**Figure 7**).
 
 **Correction.** We reversed the sign of the importance weights in our first paired check, giving the two scores extra influence. After correction, only 15 of 64 MATH–OTIS comparisons passed diagnostics. We withdraw that example.
 
 <figure class="figure eci-fig tex2jax_ignore mathjax_ignore" id="repair-checks">
 <div class="eci-fig-head">
-<div class="chart-title">Where the repairs fall short</div>
-<span class="eci-fig-kicker">Interactive · Fig 7</span>
+<div class="chart-title">What changed in the November refits</div>
+<span class="eci-fig-kicker">Fig 7 · Nov 13</span>
 </div>
 <div class="chart-subtitle">Explore the November refits, simulated controls and held-out errors.</div>
 <div id="fig7-root"></div>
 <figcaption class="figure-caption"><strong>Figure 7.</strong> All four models include domain and developer effects. The last adds flexible curves to adjusted endpoints.</figcaption>
 </figure>
 
-## What changes with Every Eval Ever data?
+## Cross-checking November scores with Every Eval Ever
 
 Replacing 688 November scores with [Every Eval Ever](https://evalevalai.com/projects/every-eval-ever/) (EEE) records preserved the main findings. Source overlap limits that check. In a smaller refit using only EEE records, nine of the top ten models stayed in the group, but Claude Haiku 5.5 fell from fourth to thirteenth (**Table 1**).
 
@@ -396,16 +412,16 @@ Replacing 688 November scores with [Every Eval Ever](https://evalevalai.com/proj
 <p class="table-note">Audited Every Eval Ever crosswalk. Adapter <code>evaleval/every_eval_ever#346</code> mirrors 2,784 of 2,879 Epoch cells (96.7%); breaking source ties requires independent runs alongside mirrored citations.</p>
 </div>
 
-**Table 2** compares six of Epoch's claims with our results under its original model.
+**Table 2** revisits six claims about the original model.
 
 <div class="eci-table-card tex2jax_ignore mathjax_ignore" id="claims-table">
 <div class="eci-table-head">
-<p class="table-title"><strong>Table 2.</strong> Epoch's claims compared with our findings under Epoch's model</p>
+<p class="table-title"><strong>Table 2.</strong> Our November audit of Epoch’s original model</p>
 <div class="eci-pill-group" id="tbl2-filter">
 <button type="button" class="eci-pill active" data-filter="all" aria-pressed="true">All (6)</button>
 <button type="button" class="eci-pill" data-filter="supported" aria-pressed="false">Supported (3)</button>
 <button type="button" class="eci-pill" data-filter="frontier" aria-pressed="false">Frontier only (2)</button>
-<button type="button" class="eci-pill" data-filter="contradicted" aria-pressed="false">Contradicted (1)</button>
+<button type="button" class="eci-pill" data-filter="contradicted" aria-pressed="false">Unexplained dependence (1)</button>
 </div>
 </div>
 <div class="table-wrap" role="region" aria-label="Table 2: Epoch claims compared with our findings" tabindex="0">
@@ -415,8 +431,8 @@ Replacing 688 November scores with [Every Eval Ever](https://evalevalai.com/proj
 <tbody id="tbl2-body">
 <tr data-verdict="supported"><td>90% intervals cover <a href="https://epoch.ai/publications/eci-bayesian-methodology#:~:text=89.6%25%20for%20the%20Bayesian%20fit">89.6% out-of-sample</a></td><td>Five-fold cross-validation covers 89.8% (2,704 rows), leave-one-out 89.5%, and 520 Every Eval Ever reports 87.5% (91.4% on GPQA diamond, 76.8% elsewhere)</td><td><span class="eci-badge ok">Supported</span></td></tr>
 <tr data-verdict="supported"><td><a href="https://epoch.ai/publications/eci-bayesian-methodology#:~:text=compare%20models%20by%20giving%20the%20probability">72% odds</a> GPT-6 Astra beats Claude Opus 5.5</td><td>71.3% under Epoch's baseline (89.3% with developer offsets); correlated errors leave pairwise odds unverified</td><td><span class="eci-badge ok">Supported, caveat</span></td></tr>
-<tr data-verdict="supported"><td>Fixed hyperparameters <a href="https://epoch.ai/publications/eci-bayesian-methodology#:~:text=chose%20fixed%20hyperparameters%20via%20grid%20search">are insensitive</a></td><td>All eight hyperpriors and noise priors barely move scores, and power-scaling peaks at 0.018 (below 0.05); the tight noise-median hyperprior converged on attempt 3</td><td><span class="eci-badge ok">Supported</span></td></tr>
-<tr data-verdict="contradicted"><td>Captures <a href="https://epoch.ai/eci#:~:text=designed%20to%20capture%20a%20broad">a broad capability</a> via <a href="https://epoch.ai/publications/eci-bayesian-methodology#:~:text=depends%20on%20a%20single%20capability%20dimension">one trait</a></td><td>Worse than all 187 model-true replicates (~30 SD on error clusters; refit-calibrated tail probability 0.0053)</td><td><span class="eci-badge bad">Contradicted</span></td></tr>
+<tr data-verdict="supported"><td>Fixed hyperparameters <a href="https://epoch.ai/publications/eci-bayesian-methodology#:~:text=chose%20fixed%20hyperparameters%20via%20grid%20search">are insensitive</a></td><td>All eight noise and hyperprior changes had little effect.</td><td><span class="eci-badge ok">Supported</span></td></tr>
+<tr data-verdict="contradicted"><td>Captures <a href="https://epoch.ai/eci#:~:text=designed%20to%20capture%20a%20broad">a broad capability</a> via <a href="https://epoch.ai/publications/eci-bayesian-methodology#:~:text=depends%20on%20a%20single%20capability%20dimension">one trait</a></td><td>Errors clustered more than in all 187 refits. A broad capability could still explain some shared variation.</td><td><span class="eci-badge bad">Dependence remains</span></td></tr>
 <tr data-verdict="frontier"><td><a href="https://epoch.ai/eci#:~:text=The%20ECI%20scale%20is%20linear">Linear scale</a>, hedged "in theory"</td><td>Frontier only; below 100, normal priors add +14 to +17 points and 20% benchmark drops swing scores by -14.8 to +15.4 points</td><td><span class="eci-badge warn">Frontier only</span></td></tr>
 <tr data-verdict="frontier"><td>Values <a href="https://epoch.ai/eci#:~:text=values%20may%20shift%20slightly%20even%20for%20models">may shift slightly</a> when updated</td><td>Single benchmark drops keep the top 10 intact, yet 20% random drops alter membership in four of 20 runs</td><td><span class="eci-badge warn">Frontier only</span></td></tr>
 </tbody>
@@ -427,7 +443,7 @@ Replacing 688 November scores with [Every Eval Ever](https://evalevalai.com/proj
 
 ### Towards a better open composite index
 
-OpenAI's projection and [Anthropic's work on capability pacing](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) both depend on how we measure progress. For EEE, we are building **overall and domain scores**. A key test is whether an apparent lead in maths or software survives removing a family of related benchmarks.
+The projection from OpenAI’s data and [Anthropic's work on capability pacing](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier) both depend on how we measure progress. For EEE, we are building **overall and domain scores**. A key test is whether an apparent lead in maths or software survives removing a family of related benchmarks.
 
 We plan to report independent benchmark counts and sensitivity to priors alongside each score, withhold comparisons when evidence is sparse, and use a broader group of models to link successive releases.
 
@@ -436,12 +452,12 @@ We plan to report independent benchmark counts and sensitivity to priors alongsi
 We thank Epoch AI for publishing ECI's data, code, methodology and Benchmark Reviews openly.
 
 [^snapshot]: On 2026-11-13 our snapshot holds 2,879 cells against Epoch's 2,810 (differences of -0.24 to +1.69 points). On 2026-12-16, GPT-6.3 Astra (174.91 shipped, 174.87 refit) leads Claude Fable 5.2 (172.26, 172.18) with 95.6% win odds, while exact top-10 ordering holds in 1.03% of draws.
-[^mcmc]: Baseline fit diagnostics show zero divergences, maximum R-hat 1.004 and minimum bulk ESS 1,076.
-[^p3]: The tight noise-median hyperprior failed attempt 1 (4,000 draws; R-hat 1.011, ESS 229), hit the two-hour cap on attempt 2 (8,000 draws) and converged on attempt 3 (`target_accept = 0.99`, zero divergences, R-hat 1.0009, ESS 5,411 in 24 minutes; max shift 0.0067 widths, zero of 254 flagged, zero unresolved).
+[^mcmc]: Both fits had zero divergences. Maximum R-hat and minimum bulk ESS were 1.004 and 1,076 in November, 1.005 and 900 in December.
+[^p3]: The tight noise-median hyperprior missed convergence, then timed out. Attempt three converged with zero divergences and minimum bulk ESS 5,411.
 [^ppc]: We compare each discrepancy with the largest standardised discrepancy across seven checks in each refit. Adding one to the count and denominator gives 1/188. Twelve of 199 refits failed to converge.
 
-[^power]: Planted-flaw power checks caught residual correlation in 7 of 7 converged two-dimensional fits (7 of 20 converged), curve shape in 2 of 14, lab offsets in 0 of 18 and time drift in 0 of 16; noise level caught 19 of 19 (refit tail probability 0.81 on real data).
-[^ext]: Per-model noise adds +28.6 to held-out log predictive score (SE 9.7 across four folds; fold 0 had 7 divergences at 16,000 draws; 29 of 30 parameter-recovery rank checks passed). Two-dimensional capability, uncertain ceiling, time drift, reference-prior baseline, combined model and skew-curve variants missed gates. Developer and family offsets add +216.2 (SE 20.8, four of five folds) and boundary mass adds +376.1 (SE 26.8, 2,798 interior rows).
+[^power]: Planted-flaw power checks caught residual correlation in 7 of 7 converged two-dimensional fits (7 of 20 converged), curve shape in 2 of 14, lab offsets in 0 of 18 and time drift in 0 of 16. The noise check caught 19 of 19 (refit tail probability 0.81 on real data).
+[^ext]: Per-model noise adds +28.6 to held-out log predictive score (SE 9.7 across four folds). Fold 0 had seven divergences at 16,000 draws. We passed 29 of 30 parameter-recovery rank checks. Two-dimensional capability, uncertain ceiling, time drift, reference-prior baseline, combined model and skew-curve variants missed gates. Developer and family offsets add +216.2 (SE 20.8, four of five folds) and boundary mass adds +376.1 (SE 26.8, 2,798 interior rows).
 [^sbc]: Simulation-based parameter-recovery rank checks flagged 33 of 311 parameters (19 weak or early models, 14 difficulties and zero frontier models).
 [^exploratory]: Single-seed runs had Monte Carlo noise up to 0.25 points.
 [^repair]: These exploratory [follow-up fits](https://github.com/yananlong/every_eval_ever/blob/5204ebcc047b8cfd0c408f10bb0a6ec04e67dc1a/docs/research/comp_indices.md) reuse five within-panel folds. All variants score endpoints by probability mass and interior values by density. Standard errors cluster by model. Of 199 simulated refits with benchmark-specific endpoint adjustments, 169 converged. Adjusted tail probabilities were 0.665 for endpoints and 0.006 each for shape and correlation.
@@ -453,12 +469,11 @@ We thank Epoch AI for publishing ECI's data, code, methodology and Benchmark Rev
 <li>Säilynoja, Schmitt, Bürkner and Vehtari (2025). <cite>Posterior SBC</cite>. <a href="https://arxiv.org/abs/2502.03279" rel="noopener noreferrer" target="_blank">arXiv:2502.03279</a>.</li>
 <li>Epoch AI (2026). <cite>Updating ECI to a Bayesian model</cite>. <a href="https://epoch.ai/publications/eci-bayesian-methodology" rel="noopener noreferrer" target="_blank">epoch.ai</a>.</li>
 <li>Pachocki (2026). <cite>Perplexity and Intelligence</cite>. OpenAI. <a href="https://openai.com/index/perplexity-and-intelligence/" rel="noopener noreferrer" target="_blank">openai.com</a>.</li>
-<li>Cotra, Denain and Cunningham (2026). <cite>Acceleration in pretraining loss</cite>. METR. <a href="https://metr.org/blog/2026-11-24-interpreting-a-recent-acceleration-in-pretraining-loss/" rel="noopener noreferrer" target="_blank">metr.org</a>.</li>
 <li>Kaplan (2026). <cite>Measuring capabilities pacing the frontier</cite>. Anthropic. <a href="https://www.anthropic.com/research/measuring-capabilities-pacing-frontier" rel="noopener noreferrer" target="_blank">anthropic.com</a>.</li>
 <li>Álvarez and Barry (2026). <cite>Faulty benchmarking could understate frontier progress</cite>. Epoch AI. <a href="https://epoch.ai/data-insights/naive-eci-frontier" rel="noopener noreferrer" target="_blank">epoch.ai</a>.</li>
 <li>Epoch AI (2026). <cite>Benchmark Reviews</cite> and <cite>Documentation</cite>. <a href="https://epoch.ai/benchmarks/reviews" rel="noopener noreferrer" target="_blank">reviews</a>; <a href="https://epoch.ai/data/benchmark-reviews-documentation" rel="noopener noreferrer" target="_blank">docs</a>.</li>
 <li>Long (2026). <cite>ECI prior and fit checks</cite>. <a href="https://github.com/yananlong/every_eval_ever/tree/da777517d8248cdb9fa95471bdbfe87d3bd466f3/docs/research/eci-prior-fit-checks" rel="noopener noreferrer" target="_blank">study archive</a>; <a href="https://github.com/yananlong/every_eval_ever/pull/14" rel="noopener noreferrer" target="_blank">PR #14</a>.</li>
-<li>Epoch AI (2026). <cite>ECI</cite>, <cite>eci-public</cite> and <cite>Benchmarking Hub</cite> (2026-11-13, 2026-12-16). <a href="https://epoch.ai/eci" rel="noopener noreferrer" target="_blank">epoch.ai/eci</a>; <a href="https://github.com/epoch-research/eci-public" rel="noopener noreferrer" target="_blank">repo</a>.</li>
+<li>Epoch AI (2026). <cite>ECI</cite>, <cite>eci-public</cite> and <cite>Benchmarking Hub</cite> (2026-11-13, 2026-12-16, 2026-12-29). <a href="https://epoch.ai/eci" rel="noopener noreferrer" target="_blank">epoch.ai/eci</a>; <a href="https://github.com/epoch-research/eci-public" rel="noopener noreferrer" target="_blank">repo</a>.</li>
 <li>EvalEval Coalition (2026). <cite>Every Eval Ever datastore</cite>. <a href="https://huggingface.co/datasets/evaleval/EEE_datastore" rel="noopener noreferrer" target="_blank">huggingface.co</a>.</li>
 </ol>
 </div>
@@ -1342,7 +1357,7 @@ We thank Epoch AI for publishing ECI's data, code, methodology and Benchmark Rev
           });
           return panel(title,k===0?'Endpoint discrepancy · log scale':'Discrepancy · linear scale',svg(280,232,title+' compared with refits',s));
         });
-        return intro('The endpoint repair leaves two gaps','We simulated scores under each model and fitted it again. A dot far to the right means the real scores disagree more than the simulations predict.')+
+        return intro('Two gaps in the November refits','We simulated scores under each model and fitted it again. A dot far to the right means the real scores disagree more than the simulations predict.')+
           '<div class="rp-legend"><span><i></i>Observed discrepancy</span><span><i class="rp-bar"></i>Middle 90% of converged refits</span><span><i class="rp-mid"></i>Refit median</span></div>'+
           '<div class="rp-grid rp-three">'+panels.join('')+'</div>'+
           end('<strong>Adjusted endpoints bring zeros and ones into range.</strong> Shape and correlation still exceed every converged refit for that model. Flexible curves narrow the shape gap, but both discrepancies remain large so far.',
@@ -1508,7 +1523,7 @@ We thank Epoch AI for publishing ECI's data, code, methodology and Benchmark Rev
 <span class="citation-label">BibTeX Citation · Blog Post</span>
 <pre><code>{% raw %}@misc{long2026eciprior,
   author       = {Long, Yanan},
-  title        = {{ECI} holds at the frontier, but one capability does not explain the data},
+  title        = {Where benchmark errors cluster in {Epoch}’s {Capabilities Index}},
   year         = {2026},
   month        = dec,
   howpublished = {EvalEval Coalition Blog},
